@@ -335,11 +335,28 @@ def act_celebrations(days_ahead=1):
     return made
 
 
+def expire_old_celebrations():
+    """A festival reel that was never approved is useless after its day: stop reminding about it."""
+    from common import send_text
+    today = ist_now().date()
+    gone = []
+    for j in all_jobs():
+        if j.get("kind") == "celebration" and j["status"] in ("script_review", "video_review") \
+                and datetime.date.fromisoformat(j["date"]) < today and ist_now() >= post_time(j):
+            j["status"] = "expired"; log_event(j, "expired", "festival day passed without approval")
+            save_job(j); gone.append(j)
+    if gone:
+        git_commit("expire old celebration reels")
+        send_text("🗓 No longer waiting for: " + ", ".join(f"🎉 {nice_date(j['date'])} ({previews.esc(j['spec'].get('topic', ''))})" for j in gone) +
+                  " — the festival day has passed, so it won't be posted or reminded about again.")
+
+
 def act_remind():
     """Reminder: every reel still waiting for the approver (any date), oldest first, each with an Open button."""
     act_voicecheck()
     from common import kb, send_text
     now = ist_now()
+    expire_old_celebrations()
     waiting = sorted([j for j in all_jobs() if j["status"] in ("script_review", "video_review")
                       and post_time(j).date() >= (now - datetime.timedelta(days=7)).date()], key=post_time)
     if not waiting:
@@ -350,7 +367,7 @@ def act_remind():
         late = " — ⚠️ time passed, posts as soon as approved" if now >= post_time(j) else ""
         tag = "🎉 " if j.get("kind") == "celebration" else ""
         lines.append(f"• {tag}<b>{nice_when(j)}</b>: {what} to approve{late}")
-        rows.append([(f"Open {tag}{nice_date(j['date'])} ({'script' if what == 'script' else 'video'})", f"a|open|{j['id']}")])
+        rows.append([(f"Open {tag}{nice_date(post_time(j).date().isoformat())} ({'script' if what == 'script' else 'video'})", f"a|open|{j['id']}")])
     more = f"\n…and {len(waiting) - 12} more (send /status)" if len(waiting) > 12 else ""
     send_text(f"⏰ <b>Waiting for your approval ({len(waiting)})</b>\n" + "\n".join(lines) + more, kb(rows))
 

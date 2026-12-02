@@ -49,7 +49,7 @@ actions `daily`, `remind`, `voicecheck`, `publish` (12:30 safety net), writes he
 `watchdog.yml`. Job id = posting date `YYYY-MM-DD` (celebration: `YYYY-MM-DD-fest`).
 **Posting VERIFIED 23 Nov:** reel 2026-11-23 auto-posted at 12:31 IST to IG + FB + YouTube (public) via the new private-data setup.
 **Statuses:** script_review → producing (→ voice_pending) → video_review → approved → posting → published /
-post_failed → removed. (`ready_to_post` only if no platform is connected.)
+post_failed → removed; unapproved celebration reels → expired after their day. (`ready_to_post` only if no platform is connected.)
 
 1. 06:00 IST `daily`: if today has no job, a free AI writes a "3 mistakes" script and sends it for APPROVAL (video only after approval)
    (`pipeline/ai_tasks.py` → `pipeline/llm.py` fallback: Gemini [auto-picks a current model] → Groq → SambaNova → NVIDIA → OpenRouter → Hugging Face → Cloudflare Workers AI; all OpenAI-compatible ones auto-pick a live
@@ -168,6 +168,7 @@ GitHub Actions secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `HF_TOKEN`, `G
 and no Telegram token → messages print instead of sending.
 
 ## Status log (update when you change something)
+- 2026-12-02: Fix: reminders kept listing the never-approved 🎉 Constitution Day reel (2026-11-26-fest, posting time moved to 1 Dec), which looked like a reminder for an already-posted reel. main.expire_old_celebrations (run by every remind) sets unapproved celebration reels to status `expired` once their festival day and posting time have passed, and tells the group once. Reminder Open buttons now show the posting date (was the festival date).
 - 2026-11-24: Fix: "sgn failed: git push failed" — two team members pressed suggestion buttons at the same moment; both runs edited memory/next_video.json and the rebase conflicted. common._commit_push now resolves rebase conflicts itself: JSON files are merged (union of both versions), other files keep this run's version; 6 push tries. Lost press (gabe09d → Next video only) re-run.
 - 2026-11-24: Action `suggest` [job=day|week|month, default week] re-sends only the 💡 suggestion buttons (fresh AI reading), no report. Used once to replace the 23 Nov suggestions lost to the Telegram drop.
 - 2026-11-24: Fix: 21:30 auto report (23 Nov) crashed AFTER the report was sent — Telegram reset the connection while sending the 💡 suggestions. common.tg now retries 4× on connection drops/timeouts and waits on 429; analytics.send never fails the run over suggestions.
